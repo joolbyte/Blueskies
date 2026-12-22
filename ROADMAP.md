@@ -2,7 +2,7 @@
 
 The first installable release should deliver a complete, believable one-to-one instant messaging experience. Milestones describe deliverables and completion criteria rather than calendar deadlines. They are listed in dependency order; individual tasks may overlap when their prerequisites are ready.
 
-**Current stage:** Milestone 1 is implemented and verified locally. Milestone 2 is next.
+**Current stage:** Milestone 2 is implemented and verified locally. Milestone 3 is next.
 
 ## Milestone 0 — Project foundation
 
@@ -33,13 +33,13 @@ Completion criteria: a fresh checkout can install dependencies, run migrations, 
 
 Make the installation private to its owner while presenting the experience of a genuine instant messenger account.
 
-- [ ] Build first-run single-account setup using an owner-controlled bootstrap mechanism.
-- [ ] Implement password hashing, login, logout, authenticated sessions and access control.
-- [ ] Provide password change and a documented host-side recovery method.
-- [ ] Create an editable profile including display name, avatar, personal message, online status, birthday, biography and optional details.
-- [ ] Implement local avatar storage, controlled upload validation and authenticated access to private assets.
-- [ ] Add user timezone settings, defaulting to the browser's local timezone during setup.
-- [ ] Protect mutation endpoints and the event stream consistently with the session model.
+- [x] Build first-run single-account setup using an owner-controlled bootstrap mechanism.
+- [x] Implement password hashing, login, logout, authenticated sessions and access control.
+- [x] Provide password change and a documented host-side recovery method.
+- [x] Create an editable profile including display name, avatar, personal message, online status, birthday, biography and optional details.
+- [x] Implement local avatar storage, controlled upload validation and authenticated access to private assets.
+- [x] Add user timezone settings, defaulting to the browser's local timezone during setup.
+- [x] Protect mutation endpoints and the event stream consistently with the session model.
 
 Completion criteria: the owner can initialize an empty installation, sign in after restarting it, edit their profile, and sign out. Unauthenticated clients cannot access chats, profiles, uploads or settings, and the initial setup cannot create a second account.
 

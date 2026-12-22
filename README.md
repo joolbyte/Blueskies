@@ -6,7 +6,7 @@ Think of the charm of MSN Messenger 6 and 7, with influences from Windows Live M
 
 ## Project status
 
-**Pre-alpha.** Milestone 1 provides a working connection screen and persistent local database. Accounts, buddies, messaging, Ollama and Docker packaging are still planned. Keep this unauthenticated build local.
+**Pre-alpha.** Milestone 2 provides private owner setup, sign-in, password recovery and an editable messenger profile. Buddies, messaging, Ollama and Docker packaging are still planned.
 
 ## What we are building
 
@@ -42,12 +42,21 @@ Install Node.js 24.x with npm and run these commands from the repository root. T
 npm ci
 npm run migrate
 npm run build
+npm run owner
 npm start
 ~~~
 
-Open [Blueskies](http://127.0.0.1:3000/) and look for **Connected**. **Check again** repeats the live database check. [GET /api/health](http://127.0.0.1:3000/api/health) returns HTTP 200 and `{"status":"ok","database":"ready"}` when ready. Stop with Ctrl+C. Restart with `npm start` using the same data directory.
+Open [Blueskies](http://127.0.0.1:3000/) and paste the one-time code printed by `npm run owner`. Choose a case-sensitive username and a password of 12–256 characters. Check the suggested browser time zone, then select **Create your account**. Save profile changes with **Save profile**. Selecting or removing a picture takes effect immediately. [GET /api/health](http://127.0.0.1:3000/api/health) returns HTTP 200 and `{"status":"ok","database":"ready"}` when ready. Stop with Ctrl+C. Restart with `npm start` using the same data directory.
 
 For development, stop the production server and run `npm run dev` after installing dependencies. Visit [Vite](http://127.0.0.1:5173/). Vite proxies /api to Fastify and refreshes the UI on edits. Node watches server code. Run `npm run check` for formatting, lint, type checks, tests and a production build.
+
+### Signing in and recovering access
+
+The installation accepts one owner. Sign in again after a restart or after 12 hours. **Change password** requires your current password. **Sign out** ends the current session.
+
+If you forget your username or password, run `npm run owner` in a private terminal on the host, from the repository root with the same data directory as the running server. Select **Forgot password?** on the sign-in screen, paste the code and choose a new password. Your profile shows your username. Changing or resetting the password signs out other sessions and preserves your profile and picture.
+
+Each setup or recovery code expires after 15 minutes or one use. Running the command again replaces the previous code. Keep terminal output private. Anyone with access to the data directory can take control of the account.
 
 ### Configuration and storage
 
@@ -58,6 +67,9 @@ Set environment variables in the shell before migration and startup. Defaults wo
 | BLUESKIES_HOST | 127.0.0.1 | Fastify listen address |
 | BLUESKIES_PORT | 3000 | API and production HTTP port, 1–65535. Reserve 5173 for Vite during development. |
 | BLUESKIES_DATA_DIR | ./data | Writable private directory, absolute or relative to the project root |
+| BLUESKIES_HTTPS | false | Set to `true` for a local HTTPS reverse proxy and Secure cookies. |
+
+Use HTTP only on loopback. For remote access keep Fastify bound to loopback and use a trusted HTTPS reverse proxy on the same host. Preserve the original Host header including any nonstandard port, overwrite X-Forwarded-Proto with `https` and X-Forwarded-For with the client address. Set `BLUESKIES_HTTPS=true` and restart. Keep the development server local.
 
 Both startup modes create the directory and apply pending migrations to `blueskies.sqlite`. The explicit migration command is safe to repeat. Keep the migrations folder alongside the build. Before updating, stop the server and copy the entire data directory to a safe location. Keep custom storage outside web, build and version-controlled files. If startup fails, check the port, directory permissions and build output. Avoid deleting the database to fix a migration failure.
 

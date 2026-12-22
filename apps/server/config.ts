@@ -2,6 +2,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 
 const configSchema = z.object({
+  BLUESKIES_HTTPS: z.enum(["true", "false"]).default("false"),
   BLUESKIES_HOST: z
     .string()
     .trim()
@@ -35,5 +36,10 @@ export function config(env: NodeJS.ProcessEnv = process.env) {
         "Invalid configuration for BLUESKIES_DATA_DIR. Use a private directory outside build and web files.",
       );
   }
-  return { host, port, dataDir };
+  return {
+    host,
+    port,
+    dataDir,
+    secure: parsed.data.BLUESKIES_HTTPS === "true",
+  };
 }

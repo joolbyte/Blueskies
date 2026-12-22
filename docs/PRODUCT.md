@@ -25,6 +25,8 @@ An installation has one authenticated human account. First-run setup creates the
 
 The profile supports a display name, picture, personal message, online status, birthday, biography and optional personal details. The owner can update these fields. Relevant profile information can be supplied to characters as conversational context.
 
+Milestone 2 uses the username as the initial display name and suggests the browser time zone. The owner can add pronouns and location, select a presence, and upload or remove a JPEG or PNG picture up to 2 MiB and 16 megapixels. Host-issued codes authorize setup and recovery. See [Getting started](../README.md#getting-started).
+
 The interface and character context use the actual current date, time and user timezone. Birthdays are stored as calendar dates, with year or age supplied when applicable. Personal profile elements are optional except for the fields required for account setup.
 
 ### Buddies and characters

@@ -2,8 +2,11 @@ import { createApp } from "./app.ts";
 import { config } from "./config.ts";
 
 async function start() {
-  const { host, port, dataDir } = config();
-  const app = createApp(dataDir, { serveWeb: !process.argv.includes("--dev") });
+  const { host, port, dataDir, secure } = config();
+  const app = createApp(dataDir, {
+    secure,
+    serveWeb: !process.argv.includes("--dev"),
+  });
   try {
     await app.listen({ host, port });
   } catch (error) {

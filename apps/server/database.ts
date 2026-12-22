@@ -13,7 +13,11 @@ export function openDatabase(dataDir: string) {
     const db = drizzle(client);
     migrate(db, { migrationsFolder: "migrations" });
     const read = db.select().from(installation).prepare();
-    return { ready: () => read.get()?.id === 1, close: () => client.close() };
+    return {
+      db,
+      ready: () => read.get()?.id === 1,
+      close: () => client.close(),
+    };
   } catch (error) {
     client.close();
     throw error;

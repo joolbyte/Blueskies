@@ -1,3 +1,4 @@
+import { accounts } from "./accounts.ts";
 import { resolve } from "node:path";
 import { accessSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
@@ -15,13 +16,20 @@ function failure(code: string, message: string) {
 }
 export function createApp(
   dataDir: string,
-  { serveWeb = true, logger = true } = {},
+  { serveWeb = true, logger = true, secure = false } = {},
 ) {
   if (serveWeb) accessSync("dist/web/index.html");
   const db = openDatabase(dataDir);
   const app = Fastify({
     logger,
+    trustProxy: secure ? "loopback" : false,
     logController: new Fastify.LogController({ disableRequestLogging: true }),
+  });
+  app.register(async (api) => accounts(api, db.db, secure));
+  app.addHook("onRequest", async (_req, res) => {
+    res
+      .header("X-Content-Type-Options", "nosniff")
+      .header("X-Frame-Options", "DENY");
   });
   app.addHook("onClose", async () => db.close());
   app.addHook("onResponse", async (req, res) => {
@@ -40,6 +48,24 @@ export function createApp(
   app.setErrorHandler((err, _req, res) => {
     const status =
       err instanceof Error && "statusCode" in err ? err.statusCode : undefined;
+    if (status === 429)
+      return res
+        .code(429)
+        .send(
+          failure(
+            "RATE_LIMIT",
+            "Too many attempts. Wait one minute and try again.",
+          ),
+        );
+    if (status === 413)
+      return res
+        .code(413)
+        .send(
+          failure(
+            "TOO_LARGE",
+            "Request too large. Pictures must be 2 MiB or smaller.",
+          ),
+        );
     if (typeof status === "number" && status >= 400 && status < 500)
       return res
         .code(status)

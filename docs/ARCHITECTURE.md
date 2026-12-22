@@ -60,13 +60,14 @@ Server code should be organized around authentication, profiles, contacts, conve
 
 The first migration creates one installation row with a UTC creation time. The server uses better-sqlite3 and Drizzle to apply migrations before listening and closes the connection on shutdown. GET /api/health reads the row each time, returns 503 on database failure and rejects query parameters with 400. Shared Zod schemas validate the health request and responses, including errors shaped as `{ error: { code, message } }`. Fastify logs request IDs, route templates, response status and elapsed time without bodies or query strings.
 
+Migration 0001 adds a singleton owner with a validated JSON profile, a salted scrypt password hash, a credential version and an optional PNG blob. Sharp validates and re-encodes a JPEG or PNG as a 256-pixel square before storage. The host command stores a digest of a single expiring setup or recovery code. Consumption and the account write share a transaction.
+
+Fastify sessions live in the single server process. A fresh signing key on startup ends prior sessions. Each session has an absolute 12-hour deadline and a credential version checked against SQLite. Password changes advance that version. The event stream currently sends only connection comments and rechecks authorization every 15 seconds. Register future private routes inside the protected Fastify scope in apps/server/accounts.ts. Only setup, login, recovery and session discovery have public access there. Mutations require the X-Blueskies header with value 1 and check browser origin and fetch metadata when present. Keep CORS disabled. Credential routes allow eight attempts per minute per IP per route.
+
 The following records are planned for later milestones.
 
 | Record | Representative fields |
 | --- | --- |
-| Owner account | ID, login identifier, password hash, creation/update timestamps |
-| Session | Session identifier or digest, account ID, expiry/revocation information |
-| Owner profile | Display name, avatar, birthday, status, personal message, biography, timezone |
 | Installation settings | Ollama base URL, default model, notification preferences |
 | Character | Stable ID, profile, personality, communication traits, brief, WPM, model override, contact group |
 | Character connection | Source and target character, user-defined knowledge or relationship description |
