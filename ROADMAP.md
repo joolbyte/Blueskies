@@ -2,7 +2,7 @@
 
 The first installable release should deliver a complete, believable one-to-one instant messaging experience. Milestones describe deliverables and completion criteria rather than calendar deadlines. They are listed in dependency order; individual tasks may overlap when their prerequisites are ready.
 
-**Current stage:** Milestone 2 is implemented and verified locally. Milestone 3 is next.
+**Current stage:** Milestone 4 is implemented and verified locally. Milestone 5 is next.
 
 ## Milestone 0 — Project foundation
 
@@ -47,14 +47,14 @@ Completion criteria: the owner can initialize an empty installation, sign in aft
 
 Allow owners to create, organize and personalize their own AI contacts.
 
-- [ ] Create contact and character persistence with stable identifiers.
-- [ ] Build the buddy list, contact profile card and new/edit character screens.
-- [ ] Support name, age or birthday, avatar, pronouns, interests, biography, personal message and presence/status.
-- [ ] Add structured personality and communication traits, a free-form character brief and a configurable typing speed in WPM.
-- [ ] Support initial relationship context and optional links to other characters the buddy knows.
-- [ ] Provide contact groups and basic organization, including renaming and moving buddies.
-- [ ] Implement character preset import/export with a versioned format and clear validation failures.
-- [ ] Define the owner-controlled deletion flow and its effect on conversations, memory and assets.
+- [x] Create contact and character persistence with stable identifiers.
+- [x] Build the buddy list, contact profile card and new/edit character screens.
+- [x] Support name, age or birthday, avatar, pronouns, interests, biography, personal message and presence/status.
+- [x] Add structured personality and communication traits, a free-form character brief and a configurable typing speed in WPM.
+- [x] Support initial relationship context and optional links to other characters the buddy knows.
+- [x] Provide contact groups and basic organization, including renaming and moving buddies.
+- [x] Implement character preset import/export with a versioned format and clear validation failures.
+- [x] Define the owner-controlled deletion flow and its effect on conversations, memory and assets.
 
 Completion criteria: the owner can create, customize and organize several distinct buddies. Their profiles and settings persist across restarts. An exported preset can be imported into a fresh installation with its character configuration and avatar intact.
 
@@ -62,17 +62,17 @@ Completion criteria: the owner can create, customize and organize several distin
 
 Deliver the first end-to-end direct conversation with realistic pacing.
 
-- [ ] Implement the server-side Ollama client with a configurable base URL, connection check and installed model listing.
-- [ ] Provide a default model setting and per-character model selection.
-- [ ] Build one-to-one conversations, chronological message history, a composer and unread state.
-- [ ] Assemble prompts from character configuration, time, the user profile, recent conversation and initial relationship context.
-- [ ] Obtain and validate a response containing one or more message texts, with a safe fallback for usable plain text from less capable models.
-- [ ] Persist outgoing messages before starting generation and handle duplicate submissions safely.
-- [ ] Implement server-owned typing duration from the generated message length and the configured WPM.
-- [ ] Deliver individual message bubbles and typing updates through server-sent events, with pauses between consecutive messages.
-- [ ] Handle generation failures, unavailable models, disconnects, interrupted replies and explicit retries.
-- [ ] Recover authoritative conversation state when the browser refreshes or reconnects.
-- [ ] Verify that conversation content and timestamps remain consistent across page reloads and multiple open tabs.
+- [x] Implement the server-side Ollama client with a configurable base URL, connection check and installed model listing.
+- [x] Provide a default model setting and per-character model selection.
+- [x] Build one-to-one conversations, chronological message history, a composer and unread state.
+- [x] Assemble prompts from character configuration, time, the user profile, recent conversation and initial relationship context.
+- [x] Obtain and validate a response containing one or more message texts, with a safe fallback for usable plain text from less capable models.
+- [x] Persist outgoing messages before starting generation and handle duplicate submissions safely.
+- [x] Implement server-owned typing duration from the generated message length and the configured WPM.
+- [x] Deliver individual message bubbles and typing updates through server-sent events, with pauses between consecutive messages.
+- [x] Handle generation failures, unavailable models, disconnects, interrupted replies and explicit retries.
+- [x] Recover authoritative conversation state when the browser refreshes or reconnects.
+- [x] Verify that conversation content and timestamps remain consistent across page reloads and multiple open tabs.
 
 Completion criteria: the owner can send a message and receive one or more correctly ordered replies from the selected Ollama model. Slow and fast typing settings produce predictably different typing durations. A local or remote Ollama failure is recoverable without duplicate outgoing messages or fabricated character replies.
 

@@ -1,3 +1,10 @@
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import { typingMs } from "./chat.ts";
+import { parseReply } from "./ollama.ts";
+import { transcript } from "../../packages/shared/chat.ts";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { issueCode } from "./credentials.ts";
@@ -61,7 +68,7 @@ test("migration preserves installation across restart", async (t) => {
   try {
     // Recreate the pre-owner migration state before restarting.
     db.exec(
-      "DROP TABLE owner; DROP TABLE access_code; DELETE FROM __drizzle_migrations WHERE created_at=(SELECT max(created_at) FROM __drizzle_migrations)",
+      "DROP TABLE message; DROP TABLE reply_turn; DROP TABLE ollama; DROP TABLE connection; DROP TABLE buddy; DROP TABLE contact_group; DROP TABLE owner; DROP TABLE access_code; DELETE FROM __drizzle_migrations WHERE created_at>(SELECT min(created_at) FROM __drizzle_migrations)",
     );
     db.exec("UPDATE installation SET created_at='2026-01-01 00:00:00'");
     const next = restart();
@@ -269,4 +276,264 @@ test("one-time setup, private profile and avatar survive restart and password re
   });
   assert.deepEqual(data.json().profile, profile);
   assert.equal(data.json().hasAvatar, true);
+});
+
+async function client(
+  app: ReturnType<typeof createApp>,
+  user: ReturnType<typeof credentials>,
+  dir?: string,
+) {
+  const auth = await app.inject({
+    method: "POST",
+    url: dir ? "/api/setup" : "/api/login",
+    headers,
+    payload: dir ? { ...user, timezone: "UTC", code: hostCode(dir) } : user,
+  });
+  assert.equal(auth.statusCode, 200);
+  const cookie = `blueskies=${auth.cookies[0].value}`;
+  return async (
+    path: string,
+    method: "POST" | "GET" | "PUT" | "DELETE" = "GET",
+    payload?: object,
+    status = 200,
+  ) => {
+    const response = await app.inject({
+      url: `/api/${path}`,
+      method,
+      headers: { ...headers, cookie },
+      payload,
+    });
+    assert.equal(response.statusCode, status);
+    return response.json();
+  };
+}
+const character = {
+  name: "Pip",
+  age: 25,
+  birthday: "",
+  pronouns: "they",
+  location: "",
+  status: "Away",
+  personalMessage: "hi",
+  biography: "",
+  interests: "music",
+  personality: "quiet",
+  tone: "wry",
+  capitalization: "lowercase",
+  punctuation: "sparse",
+  slang: "lol",
+  messageStyle: "short",
+  brief: "  Collects records.\n",
+  relationship: "school friend",
+  model: "example:1",
+  wpm: 42,
+};
+test("private buddies, groups, links, restart and portable presets", async (t) => {
+  const first = fixture(t);
+  const second = fixture(t);
+  const user = credentials();
+  const send = await client(first.app, user, first.dir);
+  const group = (await send("groups", "POST", { name: "School" })).groups[0];
+  await send("groups", "POST", { name: "School" }, 409);
+  await send(`groups/${group.id}`, "PUT", { name: "Friends" });
+  const input = { character, groupId: null, connections: [], unresolved: [] };
+  const pip = await send("buddies", "POST", input);
+  const png = await sharp({
+    create: { width: 15, height: 10, channels: 3, background: "pink" },
+  })
+    .png()
+    .toBuffer();
+  const other = {
+    ...input,
+    character: { ...character, name: "Rain" },
+    connections: [pip.id],
+  };
+  const rain = await send("buddies", "POST", {
+    ...other,
+    avatar: `data:image/png;base64,${png.toString("base64")}`,
+  });
+  const path = `buddies/${rain.id}`;
+  for (const url of ["buddies", `${path}/preset`, `${path}/avatar`])
+    assert.equal((await first.app.inject(`/api/${url}`)).statusCode, 401);
+  await send(path, "PUT", { ...other, connections: [rain.id] }, 400);
+  await send(path, "PUT", { ...other, groupId: group.id });
+  await first.app.close();
+  const after = await client(first.restart(), user);
+  const file = await after(`${path}/preset`);
+  assert.deepEqual(file.character, other.character);
+  assert.deepEqual(file.connections, ["Pip"]);
+  assert.equal(file.group, "Friends");
+  assert.match(file.avatar, /^data:image\/png;base64,/);
+  assert.ok(!JSON.stringify(file).includes(pip.id));
+  const fresh = await client(second.app, user, second.dir);
+  for (const bad of [
+    { version: 2 },
+    { character: { ...character, wpm: 0 } },
+    { character: { ...character, birthday: "2000-01-01" } },
+    { avatar: "data:image/png;base64,YWJj" },
+    { password: "unexpected" },
+  ]) {
+    await fresh("buddies/import", "POST", { ...file, ...bad }, 400);
+  }
+  assert.deepEqual(await fresh("buddies"), { buddies: [], groups: [] });
+  const copy = await fresh("buddies/import", "POST", file);
+  assert.notEqual(copy.id, rain.id);
+  assert.deepEqual(copy.directory.buddies[0].connections, []);
+  assert.deepEqual(copy.directory.buddies[0].unresolved, ["Pip"]);
+  assert.deepEqual(await fresh(`buddies/${copy.id}/preset`), file);
+  const removed = await after(`buddies/${pip.id}`, "DELETE");
+  assert.deepEqual(removed.buddies[0].connections, []);
+  const ungrouped = await after(`groups/${group.id}`, "DELETE");
+  assert.equal(ungrouped.buddies[0].groupId, null);
+  await after(path, "DELETE");
+  await after(`${path}/avatar`, "GET", undefined, 404);
+});
+
+test("WPM pacing, explicit message boundaries and safe text fallback", () => {
+  assert.equal(typingMs("one two three four five six", 30), 12000);
+  assert.equal(typingMs("one two three four five six", 60), 6000);
+  assert.equal(typingMs(" 😃 ", 120), 500);
+  assert.equal(typingMs("a\n b\t c", 60), 3000);
+  assert.throws(() => typingMs("hi", 0));
+  assert.deepEqual(parseReply("hello\nthere"), ["hello\nthere"]);
+  assert.deepEqual(parseReply('{"messages":["hi","hii*"]}'), ["hi", "hii*"]);
+  for (const value of [
+    "",
+    " ",
+    "{",
+    "[]",
+    '{"messages":[""]}',
+    '{"messages":["hi",2]}',
+    "a".repeat(2001),
+  ])
+    assert.throws(() => parseReply(value));
+});
+
+test("Ollama queue, unread cursor, duplicate sends, interrupted replies and explicit retry", async (t) => {
+  const { app, dir, restart } = fixture(t);
+  const user = credentials();
+  let send = await client(app, user, dir);
+  const requests: Array<{
+    model: string;
+    messages: Array<{ role: string; content: string }>;
+  }> = [];
+  let content = '{"messages":["first reply here","second"]}';
+  let models = ["example:1", "default"];
+  const mock = createServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/tags")
+      return res.end(
+        JSON.stringify({ models: models.map((name) => ({ name })) }),
+      );
+    if (req.url !== "/api/chat") {
+      res.writeHead(404);
+      return res.end();
+    }
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    requests.push(JSON.parse(raw));
+    if (content === "hang") return;
+    res.end(JSON.stringify({ done: true, message: { content } }));
+  });
+  mock.listen(0, "127.0.0.1");
+  await once(mock, "listening");
+  t.after(() => {
+    mock.closeAllConnections();
+    mock.close();
+  });
+  const address = mock.address();
+  assert.ok(address && typeof address !== "string");
+  const url = `http://127.0.0.1:${address.port}`;
+  for (const path of ["ollama", "unread", "chats/unknown"])
+    assert.equal((await app.inject(`/api/${path}`)).statusCode, 401);
+  await send("ollama/check", "POST", { url: "file:///etc" }, 400);
+  await send("ollama/check", "POST", { url: `${url}/api` }, 400);
+  assert.deepEqual(await send("ollama/check", "POST", { url }), models);
+  await send("ollama", "PUT", { url, model: "missing" }, 400);
+  await send("ollama", "PUT", { url, model: "default" });
+  const input = {
+    character: { ...character, wpm: 600 },
+    groupId: null,
+    connections: [],
+    unresolved: [],
+  };
+  const { id } = await send("buddies", "POST", input);
+  const path = `chats/${id}`;
+  async function until(state: string | undefined) {
+    for (let i = 0; i < 300; i++) {
+      const snapshot = transcript.parse(await send(path));
+      if (snapshot.active?.state === state) return snapshot;
+      await delay(15);
+    }
+    throw Error(`Expected ${state}`);
+  }
+  const first = { text: "hello", key: randomUUID() };
+  const saved = await send(path, "POST", first);
+  assert.deepEqual(await send(path, "POST", first), saved);
+  await send(path, "POST", { ...first, text: "different" }, 409);
+  const typing = await until("typing");
+  assert.equal(typing.messages.length, 1);
+  assert.ok(typing.active?.deadline);
+  assert.ok(!JSON.stringify(typing).includes("first reply"));
+  await send(path, "POST", { text: "another", key: randomUUID() });
+  assert.equal((await send(path)).queued, 1);
+  const paused = await until("pause");
+  assert.ok(paused.messages[2].at >= typing.active.deadline - 2);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].model, "example:1");
+  assert.match(requests[0].messages[0].content, /Collects records/);
+  assert.match(requests[0].messages[0].content, /school friend/);
+  assert.match(requests[0].messages[0].content, /UTC/);
+  assert.equal(requests[0].messages.at(-1)?.content, "hello");
+  await app.close();
+  content = "plain reply";
+  const next = restart();
+  send = await client(next, user);
+  const done = await until(undefined);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(
+    done.messages.map((m) => m.text),
+    ["hello", "another", "first reply here", "second", "plain reply"],
+  );
+  assert.deepEqual(
+    requests[1].messages.slice(1).map((m) => m.content),
+    ["hello", "first reply here", "second", "another"],
+  );
+  assert.deepEqual(await send(path, "POST", first), saved);
+  assert.deepEqual(await send("unread"), { [id]: 3 });
+  await send(`${path}/read`, "POST", { id: done.messages[2].id });
+  assert.deepEqual(await send("unread"), { [id]: 2 });
+  models = ["default"];
+  const bad = await send(path, "POST", {
+    key: randomUUID(),
+    text: "missing model",
+  });
+  assert.match((await until("failed")).active?.error ?? "", /unavailable/);
+  await send(`buddies/${id}`, "PUT", {
+    ...input,
+    character: { ...input.character, model: "" },
+  });
+  content = '{"messages":[]}';
+  const retry = () => send(`${path}/retry`, "POST", { id: bad.turnId });
+  await retry();
+  assert.match((await until("failed")).active?.error ?? "", /Invalid reply/);
+  content = "hang";
+  await retry();
+  await until("generating");
+  await next.close();
+  send = await client(restart(), user);
+  assert.match((await until("failed")).active?.error ?? "", /restart/);
+  content = "ok";
+  await retry();
+  const final = await until(undefined);
+  assert.equal(requests.at(-1)?.model, "default");
+  assert.deepEqual(
+    final.messages.slice(5).map((m) => m.text),
+    ["missing model", "ok"],
+  );
+  assert.deepEqual(final.messages.slice(0, 5), done.messages);
+  await send(`${path}/retry`, "POST", { id: bad.turnId }, 409);
+  await send(`buddies/${id}`, "DELETE");
+  await send(path, "GET", undefined, 404);
+  assert.deepEqual(await send("unread"), {});
 });

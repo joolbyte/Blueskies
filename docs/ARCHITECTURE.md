@@ -62,19 +62,21 @@ The first migration creates one installation row with a UTC creation time. The s
 
 Migration 0001 adds a singleton owner with a validated JSON profile, a salted scrypt password hash, a credential version and an optional PNG blob. Sharp validates and re-encodes a JPEG or PNG as a 256-pixel square before storage. The host command stores a digest of a single expiring setup or recovery code. Consumption and the account write share a transaction.
 
-Fastify sessions live in the single server process. A fresh signing key on startup ends prior sessions. Each session has an absolute 12-hour deadline and a credential version checked against SQLite. Password changes advance that version. The event stream currently sends only connection comments and rechecks authorization every 15 seconds. Register future private routes inside the protected Fastify scope in apps/server/accounts.ts. Only setup, login, recovery and session discovery have public access there. Mutations require the X-Blueskies header with value 1 and check browser origin and fetch metadata when present. Keep CORS disabled. Credential routes allow eight attempts per minute per IP per route.
+Fastify sessions live in the single server process. A fresh signing key on startup ends prior sessions. Each session has an absolute 12-hour deadline and a credential version checked against SQLite. Password changes advance that version. The event stream rechecks authorization before each event and every 15 seconds. Register future private routes inside the protected Fastify scope in apps/server/accounts.ts. Only setup, login, recovery and session discovery have public access there. Mutations require the X-Blueskies header with value 1 and check browser origin and fetch metadata when present. Keep CORS disabled. Credential routes allow eight attempts per minute per IP per route.
+
+Migration 0002 adds UUID-keyed buddies, named contact groups and directed connections between buddies. Each buddy stores validated character JSON, unresolved connection names and an optional normalized PNG. SQLite foreign keys remove links on deletion and clear group membership when a group is removed. The authenticated routes in apps/server/buddies.ts validate presets and decode pictures before writing. A transaction covers group creation, character writes and link updates.
+
+Migration 0003 stores the Ollama origin and model, reply turns and messages. The buddy ID identifies the conversation. Auto-incremented message IDs order the transcript and UTC epoch milliseconds record delivery. Each submission UUID identifies one durable turn. A transaction stores the turn and its owner message. Another transaction stores each assistant message and advances the remaining plan. Only delivered messages appear in HTTP snapshots and SSE delivery events. Reading through a specific message ID leaves later deliveries unread.
+
+One worker per active buddy processes turns in ID order. A failed turn pauses that queue. Restart marks interrupted generation as retryable and resumes persisted typing or pause deadlines. Removing a buddy cancels its worker and cascades through turns and messages. The browser reconciles from GET /api/chats/:id and GET /api/unread on events, reconnect and visibility changes. It polls during stream outages. Snapshots currently include the full transcript.
+
+The Ollama client uses the owner-configured HTTP(S) origin with fixed /api/tags and /api/chat paths and refuses redirects. Listing models times out after eight seconds and generation after three minutes. Responses are capped at 2 MiB. Credentials and URL paths are rejected.
 
 The following records are planned for later milestones.
 
 | Record | Representative fields |
 | --- | --- |
-| Installation settings | Ollama base URL, default model, notification preferences |
-| Character | Stable ID, profile, personality, communication traits, brief, WPM, model override, contact group |
-| Character connection | Source and target character, user-defined knowledge or relationship description |
-| Contact group | Stable ID, display name, ordering |
-| Conversation | Character ID, read position, last activity |
-| Message | Conversation ID, sender, text, sequence, creation/delivery time, submission ID where applicable |
-| Reply turn | Triggering message or messages, generation state, pending parts, retry/recovery metadata |
+| Installation settings | Notification preferences |
 | Conversation summary | Character/conversation ID, covered message range, summary text, update time |
 | Memory | Character ID, text, kind, source message IDs, importance, timestamps, validity/status |
 | Relationship memory | Character ID, relationship context, source references, last update |
@@ -94,7 +96,7 @@ The server processes a human message as a durable reply turn. Each buddy's activ
 4. Validate the model output. Prefer a structured response containing individual message texts. An otherwise usable plain-text response can become one message when parsing fails. If output is unusable, expose a recoverable error.
 5. Persist the generated reply plan. For each pending message, calculate its typing duration, emit the typing event and wait until its delivery time.
 6. Save the delivered message with its assigned conversation sequence, publish the delivery event, and continue the same turn if additional messages remain.
-7. Finalize the turn and attempt memory extraction. A memory extraction failure is recorded independently of the successful conversation.
+7. Finalize the turn. Milestone 5 will add memory extraction. A memory extraction failure is recorded independently of the successful conversation.
 
 The conceptual event stream includes `turn.started`, `typing.started`, `typing.stopped`, `message.delivered` and `turn.failed`. Event payloads should include the conversation and relevant turn/message identifiers. The HTTP API remains the authoritative source for reconstructing state on initial load and reconnection. The browser never delivers pending messages on its own local timers.
 

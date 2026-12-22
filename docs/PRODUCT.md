@@ -35,6 +35,8 @@ The owner can create, edit, organize, import, export and delete their AI contact
 
 Characters appear in the buddy list with their configured profile and presence information. The character's relationship with the user develops through conversation. When configured, a character may know factual profile information or a relationship description about other buddies.
 
+The buddy list is the signed-in home screen. It groups contacts by name of group and sorts buddies by display name. Each profile card opens the editor, preset export and a separate deletion confirmation. Removing a group moves its members to Ungrouped. Deleting a buddy removes its profile, picture and incoming and outgoing links. Other profiles and exported files remain. Deletion also permanently removes that buddy's transcript and pending replies. When memory ships, deletion must include stored memories.
+
 See [Characters and memory](CHARACTERS_AND_MEMORY.md) for the detailed character and conversation requirements.
 
 ### Direct conversations
@@ -46,6 +48,8 @@ Character responses vary according to the persona and current conversational con
 Once generated, each outgoing character message has a real typing interval derived from its content and the configured WPM. The UI indicates when the buddy is typing. Individual messages are delivered when their typing intervals expire.
 
 The owner can see unread messages and reopen past conversations. Message history is persisted on the server. The application handles temporarily unavailable Ollama servers, invalid model responses and interrupted browser connections with understandable feedback and recoverable states.
+
+In Milestone 4, selecting a buddy opens the conversation. Each tab remembers its open buddy across refresh. The transcript shows timestamps in the chosen time zone. Viewing a conversation in a visible tab clears unread messages through the last received message across the account. A failed turn blocks subsequent replies for that buddy until the owner retries it.
 
 ### Character memory
 

@@ -1,0 +1,148 @@
+.directory {
+  overflow-wrap: anywhere;
+}
+.directory h2 {
+  margin: 6px 0 12px;
+}
+.directory h3 {
+  margin: 18px 0 6px;
+  border-bottom: 1px solid #abc9ed;
+  color: #134d95;
+  padding-bottom: 5px;
+  font-size: 15px;
+}
+:where(.directory) button:where(:not(.link, .contact)) {
+  padding: 7px 11px;
+}
+.toolbar {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.toolbar label {
+  flex: 1;
+  min-width: 118px;
+  margin: 0;
+}
+.toolbar button {
+  flex: auto;
+}
+.directory details {
+  margin: 6px 0;
+  border: 1px solid #adc5e8;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.directory summary {
+  padding: 6px 9px;
+  font-weight: bold;
+  background: linear-gradient(#fcfeff, #d4e8ff);
+  cursor: pointer;
+  color: #17477d;
+}
+.directory summary:focus-visible,
+:where(.contact):focus-visible {
+  outline-offset: -3px;
+}
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  background: white;
+  box-shadow: none;
+  font-weight: normal;
+  padding: 8px;
+}
+.contact:hover {
+  background: #eef8ff;
+}
+.contact .portrait,
+.contact img {
+  width: 38px;
+  height: 38px;
+  font-size: 22px;
+  border-radius: 6px;
+}
+.contact em {
+  display: block;
+  margin-top: 3px;
+  color: #506483;
+}
+.contact small {
+  display: inline-block;
+  font-size: 12px;
+  color: #315378;
+}
+.contact small:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #627689;
+  border-radius: 100%;
+  background: #aabaca;
+  margin: 0 4px;
+}
+.contact [data-presence="Online"]:before {
+  background: #73ce37;
+}
+.contact [data-presence="Busy"]:before {
+  background: #ed574c;
+}
+.contact [data-presence="Away"]:before,
+.contact [data-presence="Be right back"]:before {
+  background: #ffc23d;
+}
+.empty {
+  border: 1px inset #bdd2ed;
+  text-align: center;
+  padding: 32px 18px 45px;
+  background: linear-gradient(#fff, #edf7ff);
+  line-height: 1.5;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: normal;
+}
+.check input {
+  width: auto;
+  margin: 0;
+  box-shadow: none;
+}
+.directory dl > div {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 10px;
+  border-bottom: 1px solid #d9e7f7;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.directory dt {
+  font-weight: bold;
+}
+.directory dd {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.directory a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #144c98;
+}
+.hint,
+.directory small {
+  font-size: 12px;
+  color: #465e80;
+}
+footer {
+  flex-wrap: wrap;
+  gap: 5px;
+}

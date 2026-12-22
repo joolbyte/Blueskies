@@ -6,7 +6,7 @@ Think of the charm of MSN Messenger 6 and 7, with influences from Windows Live M
 
 ## Project status
 
-**Pre-alpha.** Milestone 2 provides private owner setup, sign-in, password recovery and an editable messenger profile. Buddies, messaging, Ollama and Docker packaging are still planned.
+**Pre-alpha.** Milestone 4 adds direct conversations with Ollama, persistent transcripts, unread counts and individually timed replies. Long-term memory and Docker packaging are still planned.
 
 ## What we are building
 
@@ -30,13 +30,13 @@ Every buddy is an AI character. The human user initiates conversations, and budd
 
 ## Technology
 
-Blueskies uses TypeScript, React, Vite, Fastify, SQLite and Drizzle ORM. One Node.js process serves the built frontend and API. Server-sent events and Ollama are planned for conversations.
+Blueskies uses TypeScript, React, Vite, Fastify, SQLite and Drizzle ORM. One Node.js process serves the built frontend and API. Ollama generates replies and server-sent events deliver live updates.
 
 See the [architecture](docs/ARCHITECTURE.md) for component responsibilities and the planned persistence and deployment model.
 
 ## Getting started
 
-Install Node.js 24.x with npm and run these commands from the repository root. This preview requires no Ollama instance.
+Install Node.js 24.x with npm and run these commands from the repository root. You can create buddies without Ollama. Chat requires a running Ollama server with an installed chat model.
 
 ~~~sh
 npm ci
@@ -46,7 +46,7 @@ npm run owner
 npm start
 ~~~
 
-Open [Blueskies](http://127.0.0.1:3000/) and paste the one-time code printed by `npm run owner`. Choose a case-sensitive username and a password of 12–256 characters. Check the suggested browser time zone, then select **Create your account**. Save profile changes with **Save profile**. Selecting or removing a picture takes effect immediately. [GET /api/health](http://127.0.0.1:3000/api/health) returns HTTP 200 and `{"status":"ok","database":"ready"}` when ready. Stop with Ctrl+C. Restart with `npm start` using the same data directory.
+Open [Blueskies](http://127.0.0.1:3000/) and paste the one-time code printed by `npm run owner`. Choose a case-sensitive username and a password of 12–256 characters. Check the suggested browser time zone, then select **Create your account**. Open **My profile** from the buddy list and save changes with **Save profile**. Selecting or removing a picture takes effect immediately. [GET /api/health](http://127.0.0.1:3000/api/health) returns HTTP 200 and `{"status":"ok","database":"ready"}` when ready. Stop with Ctrl+C. Restart with `npm start` using the same data directory.
 
 For development, stop the production server and run `npm run dev` after installing dependencies. Visit [Vite](http://127.0.0.1:5173/). Vite proxies /api to Fastify and refreshes the UI on edits. Node watches server code. Run `npm run check` for formatting, lint, type checks, tests and a production build.
 
@@ -57,6 +57,23 @@ The installation accepts one owner. Sign in again after a restart or after 12 ho
 If you forget your username or password, run `npm run owner` in a private terminal on the host, from the repository root with the same data directory as the running server. Select **Forgot password?** on the sign-in screen, paste the code and choose a new password. Your profile shows your username. Changing or resetting the password signs out other sessions and preserves your profile and picture.
 
 Each setup or recovery code expires after 15 minutes or one use. Running the command again replaces the previous code. Keep terminal output private. Anyone with access to the data directory can take control of the account.
+
+### Creating and sharing buddies
+
+- Select **+ Add buddy**. Give your buddy a name, pick a picture and describe how they write. A name is enough to get started. Typing speed defaults to 45 WPM. Select **Use default** to follow the installation model.
+- Open a buddy and choose **Profile** to view their card. Choose **Edit buddy** to change their details or select other buddies they know. Each connection goes one way.
+- Use **Groups** to create or rename a group. Move a buddy by changing the group in their editor. Removing a group keeps its buddies.
+- **Export character preset** downloads version 1 of a Blueskies JSON file. Review the profile, picture, personal brief, relationship, model, group and names of connections before sharing. **Import** accepts a preset up to 3 MiB and always creates a new buddy. Match imported names to local contacts in **Edit buddy**.
+- **Delete buddy** asks for confirmation before removing the character, picture, transcript, pending replies and links in both directions. This cannot be undone. Presets do not include conversations.
+
+### Connecting Ollama and chatting
+
+1. Start Ollama and install a chat model on the inference host. From the buddy list, open **Ollama settings**. Keep `http://127.0.0.1:11434` for Ollama on the same machine or enter an HTTP or HTTPS address reachable from the Blueskies server. For a LAN or Tailscale host, use its private address and port. Restrict access to trusted devices.
+2. Choose **Check connection**, select an installed default model and **Save settings**. A buddy can override the default in **Profile → Edit buddy**. Only use a server you trust. It receives your profile, character details, linked buddy names, local time and recent messages.
+3. Select a buddy and send a message with Enter. Shift + Enter inserts a line break. Generating a reply can take time before typing starts. A six-word message takes six seconds at 60 WPM. A buddy may send several messages with separate typing intervals.
+4. You can keep writing while a reply is underway. Subsequent turns wait in order. If a reply fails, check Ollama and the selected model, then use **Retry reply** in the conversation. Resending the same text as a new message creates another turn.
+
+Replies continue when the tab closes. After a server restart, sign in again. Saved typing plans resume automatically. Generation interrupted before a plan was saved needs an explicit retry. For a reverse proxy, disable response buffering on `/api/events` and allow long-lived connections.
 
 ### Configuration and storage
 

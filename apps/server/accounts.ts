@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { Readable } from "node:stream";
+import { chatRoutes } from "./chat.ts";
 import cookie from "@fastify/cookie";
 import session from "@fastify/session";
 import rateLimit from "@fastify/rate-limit";
@@ -10,7 +10,8 @@ import type {
   Session,
 } from "fastify";
 import { sql } from "drizzle-orm";
-import sharp from "sharp";
+import { normalizeAvatar } from "./avatar.ts";
+import { buddyRoutes } from "./buddies.ts";
 import {
   account,
   avatarLimit,
@@ -219,27 +220,7 @@ export async function accounts(app: FastifyInstance, db: DB, secure: boolean) {
   app.put("/api/avatar", { bodyLimit: avatarLimit }, async (req, res) => {
     let avatar: Buffer;
     try {
-      if (!Buffer.isBuffer(req.body)) throw Error();
-      const signature =
-        req.headers["content-type"] === "image/png"
-          ? "89504e470d0a1a0a"
-          : "ffd8ff";
-      if (
-        req.body.subarray(0, signature.length / 2).toString("hex") !== signature
-      )
-        throw Error();
-      const image = sharp(req.body, {
-        limitInputPixels: 16000000,
-        failOn: "warning",
-      });
-      const info = await image.metadata();
-      if (
-        !["png", "jpeg"].includes(info.format) ||
-        req.headers["content-type"] !== `image/${info.format}` ||
-        (info.pages ?? 1) > 1
-      )
-        throw Error();
-      avatar = await image.rotate().resize(256, 256).png().toBuffer();
+      avatar = await normalizeAvatar(req.body, req.headers["content-type"]);
     } catch {
       return reject(
         res,
@@ -261,23 +242,6 @@ export async function accounts(app: FastifyInstance, db: DB, secure: boolean) {
       ? res.type("image/png").send(avatar)
       : reject(res, 404, "No picture selected.");
   });
-  const streams = new Set<Readable>();
-  app.addHook("preClose", async () => {
-    for (const stream of streams) stream.push(null);
-  });
-  app.get("/api/events", async (req, res) => {
-    const stream = new Readable({ read() {} });
-    stream.push(": connected\n\n");
-    const timer = setInterval(() => {
-      if (!authorized(req)) stream.push(null);
-      else stream.push(": keep-alive\n\n");
-    }, 15000);
-    streams.add(stream);
-    stream.once("close", () => {
-      streams.delete(stream);
-      clearInterval(timer);
-    });
-    res.raw.once("close", () => stream.destroy());
-    return res.type("text/event-stream").send(stream);
-  });
+  const cancel = chatRoutes(app, db, authorized);
+  buddyRoutes(app, db, authorized, cancel);
 }

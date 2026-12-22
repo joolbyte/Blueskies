@@ -75,6 +75,8 @@ The timer begins after the message text has been generated. Model inference time
 
 A multi-message reply is delivered in order. Each bubble has its own typing interval, with brief natural pauses between bubbles. The application can use deterministic or bounded variations for pauses without changing the mathematical typing duration. The owner's WPM setting is respected, including deliberately slow characters. Validation and generation length limits should prevent accidental unmanageable replies.
 
+Milestone 4 records WPM on submission. The owner may send 4,000 characters per message. Ollama can return up to six messages of 2,000 characters each. There is a 700 ms pause between consecutive replies. Each prompt includes up to 32 prior messages within 12,000 characters. Later queued submissions are excluded. Durable memory extraction is deferred to Milestone 5.
+
 ## Persistent memory
 
 Retaining a transcript alone cannot guarantee continuity in long conversations. The memory system provides a bounded, relevant set of context to the model while keeping the underlying conversation intact.
@@ -113,6 +115,10 @@ Memory extraction and summaries use the owner's Ollama installation. If an indiv
 ## Character portability
 
 Use a documented, versioned character export format with schema and values validated on import. The format should support lossless character profile and personality portability, including the WPM setting, optional model preference, avatar and declared relationships where possible.
+
+Milestone 3 implements shareable presets. The strict schema in packages/shared/buddies.ts requires format `blueskies-character`, version `1`, the character object, an embedded avatar or null, a group name or null and an array of connection names. Exports include all character text, including the brief and initial relationship. Pictures are normalized to 256 × 256 PNG. New uploads accept JPEG or PNG up to 2 MiB and 16 megapixels. A preset can be up to 3 MiB.
+
+Import reuses a matching group name or creates the group. A matching display name alone never grants a connection. Imported names remain unlinked until the owner selects the corresponding contacts and clears the unlinked entries. The editor lists installed models. Imported model names are preserved and checked before generation. WPM is a whole number from 1 to 1,000 and defaults to 45.
 
 Two useful export options are a shareable character preset and a private character backup. Presets include the character configuration and its asset data. Backups can additionally include conversation history, memories and relationship state to restore the owner's experience. The owner chooses whether to include those personal records. Export files must exclude account credentials and session data.
 

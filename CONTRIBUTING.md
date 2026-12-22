@@ -33,6 +33,10 @@ Use `npm run format` to format source and `npm run check` to run the checks used
 
 Use fictional test profiles and conversation fixtures. Public issues, screenshots, attachments and logs should omit passwords, session tokens, private server addresses and personal chat data.
 
+### Milestone 4 verification
+
+The server tests use a deterministic local Ollama stand-in for queued multi-message replies, timing, interrupted generation, retry, unread messages and restart recovery. For a live check, use a temporary data directory, select an installed model, open the same buddy in two tabs and compare the transcript and timestamps after reloading. A local Chrome check with `gemma3:4b` and a fictional drummer produced a short in-character answer in both tabs. A separate browser check with scripted replies verified recovery after disconnecting during typing and clearing unread counts after returning to the conversation.
+
 ## License
 
 Contributions to Blueskies are made under the repository's [MIT License](LICENSE), unless a clearly identified third-party component is distributed under its own compatible license.

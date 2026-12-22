@@ -1,3 +1,4 @@
+import { Buddies } from "./buddies.tsx";
 import { useState, useEffectEvent, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -82,8 +83,10 @@ function ProfileFields({ profile: p }: { profile: Profile }) {
     </>
   );
 }
-type Screen = "login" | "setup" | "recover" | "profile" | "password";
+type Screen =
+  "buddies" | "login" | "setup" | "recover" | "profile" | "password";
 const titles = {
+  buddies: "My buddies",
   login: "Sign in",
   setup: "Create your account",
   recover: "Reset password",
@@ -143,7 +146,7 @@ function App() {
       if (path === "session") {
         const data = sessionState.parse(await response.json());
         setState(data);
-        show(data.account ? "profile" : data.configured ? "login" : "setup");
+        show(data.account ? "buddies" : data.configured ? "login" : "setup");
       } else if (path === "logout") {
         setState({ configured: true, account: null });
         show("login");
@@ -151,7 +154,11 @@ function App() {
       } else {
         const data = account.parse(await response.json());
         setState({ configured: true, account: data });
-        show("profile");
+        show(
+          path === "login" || path === "setup" || path === "recover"
+            ? "buddies"
+            : "profile",
+        );
         if (path === "avatar") setRevision((v) => v + 1);
         if (path === "profile" || path === "avatar")
           setNotice("Changes saved.");
@@ -245,126 +252,139 @@ function App() {
                 </div>
               </div>
             )}
-            <h2>{titles[screen]}</h2>
-            {editing && user && (
-              <div className="picture">
-                <label>
-                  Display picture · PNG or JPEG, up to 2 MiB
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    disabled={busy}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void request("avatar", "PUT", file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                {user.hasAvatar && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => request("avatar", "DELETE")}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            )}
-            <form key={screen} onSubmit={submit}>
-              <fieldset disabled={busy}>
-                {editing && user ? (
-                  <ProfileFields profile={user.profile} />
-                ) : (
-                  <>
-                    {needsCode && (
-                      <>
-                        <p>
-                          Run <code>npm run owner</code> on the host, then paste
-                          the one-time code below.
-                        </p>
-                        <label>
-                          Owner code
-                          <input
-                            name="code"
-                            required
-                            type="password"
-                            autoComplete="one-time-code"
-                          />
-                        </label>
-                      </>
-                    )}
-                    {(signingIn || screen === "setup") && (
-                      <label>
-                        Username
-                        <input
-                          name="username"
-                          required
-                          autoComplete="username"
-                          maxLength={40}
-                        />
-                      </label>
-                    )}
-                    {screen === "password" && (
-                      <label>
-                        Current password
-                        <input
-                          name="current"
-                          type="password"
-                          required
-                          autoComplete="current-password"
-                        />
-                      </label>
-                    )}
+            {screen === "buddies" ? (
+              <Buddies
+                profile={user?.profile}
+                expired={() => {
+                  setState({ configured: true, account: null });
+                  show("login");
+                  setError("Please sign in again.");
+                }}
+              />
+            ) : (
+              <>
+                <h2>{titles[screen]}</h2>
+                {editing && user && (
+                  <div className="picture">
                     <label>
-                      {signingIn
-                        ? "Password"
-                        : "New password (at least 12 characters)"}
+                      Display picture · PNG or JPEG, up to 2 MiB
                       <input
-                        name="password"
-                        type="password"
-                        required
-                        minLength={signingIn ? 1 : 12}
-                        maxLength={256}
-                        autoComplete={
-                          signingIn ? "current-password" : "new-password"
-                        }
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void request("avatar", "PUT", file);
+                          e.target.value = "";
+                        }}
                       />
                     </label>
-                    {screen === "setup" && <Zone />}
-                  </>
+                    {user.hasAvatar && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => request("avatar", "DELETE")}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 )}
-                <div className="actions">
-                  {signingIn && (
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => show("recover")}
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                  {screen === "recover" && (
-                    <button type="button" onClick={() => show("login")}>
-                      Back
-                    </button>
-                  )}
-                  {screen === "password" && (
-                    <button type="button" onClick={() => show("profile")}>
-                      Cancel
-                    </button>
-                  )}
-                  <button type="submit">
-                    {busy
-                      ? "Please wait…"
-                      : editing
-                        ? "Save profile"
-                        : titles[screen]}
-                  </button>
-                </div>
-              </fieldset>
-            </form>
+                <form key={screen} onSubmit={submit}>
+                  <fieldset disabled={busy}>
+                    {editing && user ? (
+                      <ProfileFields profile={user.profile} />
+                    ) : (
+                      <>
+                        {needsCode && (
+                          <>
+                            <p>
+                              Run <code>npm run owner</code> on the host, then
+                              paste the one-time code below.
+                            </p>
+                            <label>
+                              Owner code
+                              <input
+                                name="code"
+                                required
+                                type="password"
+                                autoComplete="one-time-code"
+                              />
+                            </label>
+                          </>
+                        )}
+                        {(signingIn || screen === "setup") && (
+                          <label>
+                            Username
+                            <input
+                              name="username"
+                              required
+                              autoComplete="username"
+                              maxLength={40}
+                            />
+                          </label>
+                        )}
+                        {screen === "password" && (
+                          <label>
+                            Current password
+                            <input
+                              name="current"
+                              type="password"
+                              required
+                              autoComplete="current-password"
+                            />
+                          </label>
+                        )}
+                        <label>
+                          {signingIn
+                            ? "Password"
+                            : "New password (at least 12 characters)"}
+                          <input
+                            name="password"
+                            type="password"
+                            required
+                            minLength={signingIn ? 1 : 12}
+                            maxLength={256}
+                            autoComplete={
+                              signingIn ? "current-password" : "new-password"
+                            }
+                          />
+                        </label>
+                        {screen === "setup" && <Zone />}
+                      </>
+                    )}
+                    <div className="actions">
+                      {signingIn && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => show("recover")}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                      {screen === "recover" && (
+                        <button type="button" onClick={() => show("login")}>
+                          Back
+                        </button>
+                      )}
+                      {screen === "password" && (
+                        <button type="button" onClick={() => show("profile")}>
+                          Cancel
+                        </button>
+                      )}
+                      <button type="submit">
+                        {busy
+                          ? "Please wait…"
+                          : editing
+                            ? "Save profile"
+                            : titles[screen]}
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+              </>
+            )}
           </>
         )}
         {error && <p role="alert">{error}</p>}
@@ -377,10 +397,20 @@ function App() {
               type="button"
               className="link"
               disabled={busy}
-              onClick={() => show(editing ? "password" : "profile")}
+              onClick={() => show(screen === "buddies" ? "profile" : "buddies")}
             >
-              {editing ? "Change password" : "My profile"}
+              {screen === "buddies" ? "My profile" : "Buddy list"}
             </button>
+            {editing && (
+              <button
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() => show("password")}
+              >
+                Change password
+              </button>
+            )}
             <button
               disabled={busy}
               type="button"
