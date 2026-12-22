@@ -1,3 +1,4 @@
+import { MemoryPanel } from "./memory.tsx";
 import {
   useEffect,
   useEffectEvent,
@@ -305,6 +306,7 @@ export function Chat({
   openSettings: () => void;
 }) {
   const [draft, write] = useState("");
+  const [showMemory, setShowMemory] = useState(false);
   const [error, fail] = useState("");
   const [busy, sending] = useState(false);
   const pending = useRef<{ key: string; text: string } | null>(null);
@@ -371,7 +373,17 @@ export function Chat({
         <button type="button" onClick={openProfile}>
           Profile
         </button>
+        <button
+          type="button"
+          aria-expanded={showMemory}
+          onClick={() => setShowMemory(!showMemory)}
+        >
+          Memory
+        </button>
       </div>
+      {showMemory && (
+        <MemoryPanel key={buddy.id} buddyId={buddy.id} expired={expired} />
+      )}
       <div
         className="history"
         ref={log}

@@ -35,7 +35,7 @@ The owner can create, edit, organize, import, export and delete their AI contact
 
 Characters appear in the buddy list with their configured profile and presence information. The character's relationship with the user develops through conversation. When configured, a character may know factual profile information or a relationship description about other buddies.
 
-The buddy list is the signed-in home screen. It groups contacts by name of group and sorts buddies by display name. Each profile card opens the editor, preset export and a separate deletion confirmation. Removing a group moves its members to Ungrouped. Deleting a buddy removes its profile, picture and incoming and outgoing links. Other profiles and exported files remain. Deletion also permanently removes that buddy's transcript and pending replies. When memory ships, deletion must include stored memories.
+The buddy list is the signed-in home screen. It groups contacts by name of group and sorts buddies by display name. Each profile card opens the editor, preset export and a separate deletion confirmation. Removing a group moves its members to Ungrouped. Deleting a buddy removes its profile, picture and incoming and outgoing links. Other profiles and exported files remain. Deletion also permanently removes that buddy's transcript and pending replies. Deletion also removes stored memories and summaries.
 
 See [Characters and memory](CHARACTERS_AND_MEMORY.md) for the detailed character and conversation requirements.
 
@@ -53,7 +53,7 @@ In Milestone 4, selecting a buddy opens the conversation. Each tab remembers its
 
 ### Character memory
 
-Memory is a core feature of the experience. Characters can remember facts the user has shared, memorable conversations, important events, recurring interests and the development of their relationship over time. Conversation history and memory remain available after a restart. The system should prioritize accurate memories and support corrections when the user supplies new information.
+Memory is a core feature of the experience. Characters can remember facts the user has shared, memorable conversations, important events, recurring interests and the development of their relationship over time. Conversation history and memory remain available after a restart. The system prioritizes significant memories and supports corrections. The conversation header opens the memory panel, where the owner can review, correct or remove remembered details and edit relationship context or clear the summary.
 
 Different characters maintain their own relationship and memories with the owner. Shared character knowledge is intentional and limited to established connections. An owner can export and back up character data, including their private history and memories when selected.
 

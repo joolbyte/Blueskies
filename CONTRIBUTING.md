@@ -37,6 +37,10 @@ Use fictional test profiles and conversation fixtures. Public issues, screenshot
 
 The server tests use a deterministic local Ollama stand-in for queued multi-message replies, timing, interrupted generation, retry, unread messages and restart recovery. For a live check, use a temporary data directory, select an installed model, open the same buddy in two tabs and compare the transcript and timestamps after reloading. A local Chrome check with `gemma3:4b` and a fictional drummer produced a short in-character answer in both tabs. A separate browser check with scripted replies verified recovery after disconnecting during typing and clearing unread counts after returning to the conversation.
 
+### Milestone 5 verification
+
+The deterministic server integration test checks memory extraction, source IDs, isolation, owner corrections and removal, a failed extraction, and recall after a restart and beyond the recent window. Run the same synthetic scenario on a local Ollama model with contrasting character styles to assess qualitative fidelity. Record the model and configuration. A synthetic live check using gemma3:4b recalled jasmine tea after restarting the database and adding 17 intervening turns. A casual lowercase buddy and a formal buddy produced short, distinct replies. The model correctly identified Tuesday for the Europe/Oslo date, but supplied an inaccurate clock time. The prompt now explicitly identifies the actual 24-hour local time; exact natural-language time reporting remains model-dependent.
+
 ## License
 
 Contributions to Blueskies are made under the repository's [MIT License](LICENSE), unless a clearly identified third-party component is distributed under its own compatible license.

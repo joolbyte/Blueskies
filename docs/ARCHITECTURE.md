@@ -96,7 +96,7 @@ The server processes a human message as a durable reply turn. Each buddy's activ
 4. Validate the model output. Prefer a structured response containing individual message texts. An otherwise usable plain-text response can become one message when parsing fails. If output is unusable, expose a recoverable error.
 5. Persist the generated reply plan. For each pending message, calculate its typing duration, emit the typing event and wait until its delivery time.
 6. Save the delivered message with its assigned conversation sequence, publish the delivery event, and continue the same turn if additional messages remain.
-7. Finalize the turn. Milestone 5 will add memory extraction. A memory extraction failure is recorded independently of the successful conversation.
+7. Finalize the turn. Milestone 5 extracts memory after delivery. A memory extraction failure leaves the successful conversation and memory cursor intact and can be retried on a later turn.
 
 The conceptual event stream includes `turn.started`, `typing.started`, `typing.stopped`, `message.delivered` and `turn.failed`. Event payloads should include the conversation and relevant turn/message identifiers. The HTTP API remains the authoritative source for reconstructing state on initial load and reconnection. The browser never delivers pending messages on its own local timers.
 
@@ -113,6 +113,8 @@ An already requested reply may finish when the owner closes a tab. Its origin re
 ## Memory subsystem
 
 Memory is per character and built on persistent conversation history. Use the same inference backend for extracting structured facts and summaries, with a versioned output format, validation and an explicit context budget. Store source references so memory has provenance and can be corrected. Keep retrieval simple and local initially, with text matching, recency and importance.
+
+The character_memory table stores one JSON state per buddy, including an extraction cursor and revision. The memory_episode table holds chronological turn summaries. Both tables cascade when the buddy is deleted. Validated extraction and episode insertion commit together. Owner edits use revision checks so an in-flight extraction cannot overwrite them.
 
 The [character and memory specification](CHARACTERS_AND_MEMORY.md) defines the behavior and quality criteria in more detail. Embedding stores or separate model services can be considered when experience with real conversations reveals a concrete need.
 

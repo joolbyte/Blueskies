@@ -6,7 +6,7 @@ Think of the charm of MSN Messenger 6 and 7, with influences from Windows Live M
 
 ## Project status
 
-**Pre-alpha.** Milestone 4 adds direct conversations with Ollama, persistent transcripts, unread counts and individually timed replies. Long-term memory and Docker packaging are still planned.
+**Pre-alpha.** Milestone 5 adds persistent character memories, relationship continuity and older-conversation summaries to the live Ollama messaging experience. Docker packaging is still planned.
 
 ## What we are building
 
@@ -64,16 +64,20 @@ Each setup or recovery code expires after 15 minutes or one use. Running the com
 - Open a buddy and choose **Profile** to view their card. Choose **Edit buddy** to change their details or select other buddies they know. Each connection goes one way.
 - Use **Groups** to create or rename a group. Move a buddy by changing the group in their editor. Removing a group keeps its buddies.
 - **Export character preset** downloads version 1 of a Blueskies JSON file. Review the profile, picture, personal brief, relationship, model, group and names of connections before sharing. **Import** accepts a preset up to 3 MiB and always creates a new buddy. Match imported names to local contacts in **Edit buddy**.
-- **Delete buddy** asks for confirmation before removing the character, picture, transcript, pending replies and links in both directions. This cannot be undone. Presets do not include conversations.
+- **Delete buddy** asks for confirmation before removing the character, picture, transcript, memories, pending replies and links in both directions. This cannot be undone. Presets do not include conversations.
 
 ### Connecting Ollama and chatting
 
 1. Start Ollama and install a chat model on the inference host. From the buddy list, open **Ollama settings**. Keep `http://127.0.0.1:11434` for Ollama on the same machine or enter an HTTP or HTTPS address reachable from the Blueskies server. For a LAN or Tailscale host, use its private address and port. Restrict access to trusted devices.
-2. Choose **Check connection**, select an installed default model and **Save settings**. A buddy can override the default in **Profile → Edit buddy**. Only use a server you trust. It receives your profile, character details, linked buddy names, local time and recent messages.
+2. Choose **Check connection**, select an installed default model and **Save settings**. A buddy can override the default in **Profile → Edit buddy**. Only use a server you trust. It receives your profile, character details, linked buddy names, local time recent messages and relevant saved memories.
 3. Select a buddy and send a message with Enter. Shift + Enter inserts a line break. Generating a reply can take time before typing starts. A six-word message takes six seconds at 60 WPM. A buddy may send several messages with separate typing intervals.
 4. You can keep writing while a reply is underway. Subsequent turns wait in order. If a reply fails, check Ollama and the selected model, then use **Retry reply** in the conversation. Resending the same text as a new message creates another turn.
 
 Replies continue when the tab closes. After a server restart, sign in again. Saved typing plans resume automatically. Generation interrupted before a plan was saved needs an explicit retry. For a reverse proxy, disable response buffering on `/api/events` and allow long-lived connections.
+
+### Reviewing character memory
+
+Select **Memory** in a conversation to view remembered details, their source message IDs, the relationship and the older-conversation summary. Use **Refresh memories** to check for updates after a reply. You can correct or remove an individual detail and edit the relationship or clear the summary. The transcript stays available. Ollama extracts memories after turns complete, and an invalid extraction is retried on a later turn or restart. Memory quality depends on the selected model.
 
 ### Configuration and storage
 

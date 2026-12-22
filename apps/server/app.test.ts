@@ -68,7 +68,7 @@ test("migration preserves installation across restart", async (t) => {
   try {
     // Recreate the pre-owner migration state before restarting.
     db.exec(
-      "DROP TABLE message; DROP TABLE reply_turn; DROP TABLE ollama; DROP TABLE connection; DROP TABLE buddy; DROP TABLE contact_group; DROP TABLE owner; DROP TABLE access_code; DELETE FROM __drizzle_migrations WHERE created_at>(SELECT min(created_at) FROM __drizzle_migrations)",
+      "DROP TABLE memory_episode; DROP TABLE character_memory; DROP TABLE message; DROP TABLE reply_turn; DROP TABLE ollama; DROP TABLE connection; DROP TABLE buddy; DROP TABLE contact_group; DROP TABLE owner; DROP TABLE access_code; DELETE FROM __drizzle_migrations WHERE created_at>(SELECT min(created_at) FROM __drizzle_migrations)",
     );
     db.exec("UPDATE installation SET created_at='2026-01-01 00:00:00'");
     const next = restart();
@@ -419,6 +419,7 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
   }> = [];
   let content = '{"messages":["first reply here","second"]}';
   let models = ["example:1", "default"];
+  let memoryFailure = false;
   const mock = createServer(async (req, res) => {
     res.setHeader("content-type", "application/json");
     if (req.url === "/api/tags")
@@ -431,7 +432,40 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
     }
     let raw = "";
     for await (const chunk of req) raw += chunk;
-    requests.push(JSON.parse(raw));
+    const body = JSON.parse(raw);
+    if (body.messages[0].content.startsWith("Extract lasting memories")) {
+      const { turn } = JSON.parse(body.messages[1].content);
+      const remembers = turn.some(
+        (m: { text: string }) => m.text === "hello, I like tea",
+      );
+      if (memoryFailure)
+        return res.end(
+          JSON.stringify({ done: true, message: { content: "invalid" } }),
+        );
+      return res.end(
+        JSON.stringify({
+          done: true,
+          message: {
+            content: JSON.stringify({
+              memories: remembers
+                ? [
+                    {
+                      key: "favorite drink",
+                      kind: "preference",
+                      text: "The owner likes tea",
+                      importance: 5,
+                      sourceIds: [turn[0].id],
+                    },
+                  ]
+                : [],
+              relationship: remembers ? "Old friends" : "",
+              summary: remembers ? "They discussed tea." : "A conversation.",
+            }),
+          },
+        }),
+      );
+    }
+    requests.push(body);
     if (content === "hang") return;
     res.end(JSON.stringify({ done: true, message: { content } }));
   });
@@ -467,7 +501,7 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
     }
     throw Error(`Expected ${state}`);
   }
-  const first = { text: "hello", key: randomUUID() };
+  const first = { text: "hello, I like tea", key: randomUUID() };
   const saved = await send(path, "POST", first);
   assert.deepEqual(await send(path, "POST", first), saved);
   await send(path, "POST", { ...first, text: "different" }, 409);
@@ -484,7 +518,7 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
   assert.match(requests[0].messages[0].content, /Collects records/);
   assert.match(requests[0].messages[0].content, /school friend/);
   assert.match(requests[0].messages[0].content, /UTC/);
-  assert.equal(requests[0].messages.at(-1)?.content, "hello");
+  assert.equal(requests[0].messages.at(-1)?.content, "hello, I like tea");
   await app.close();
   content = "plain reply";
   const next = restart();
@@ -493,13 +527,26 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
   assert.equal(requests.length, 2);
   assert.deepEqual(
     done.messages.map((m) => m.text),
-    ["hello", "another", "first reply here", "second", "plain reply"],
+    [
+      "hello, I like tea",
+      "another",
+      "first reply here",
+      "second",
+      "plain reply",
+    ],
   );
   assert.deepEqual(
     requests[1].messages.slice(1).map((m) => m.content),
-    ["hello", "first reply here", "second", "another"],
+    ["hello, I like tea", "first reply here", "second", "another"],
   );
   assert.deepEqual(await send(path, "POST", first), saved);
+  assert.match(requests[1].messages[0].content, /likes tea/);
+  const memoryPath = `${path}/memory`;
+  assert.equal((await next.inject(`/api/${memoryPath}`)).statusCode, 401);
+  const remembered = await send(memoryPath);
+  assert.equal(remembered.memories[0].text, "The owner likes tea");
+  assert.deepEqual(remembered.memories[0].sourceIds, [saved.id]);
+  assert.equal(remembered.relationship, "Old friends");
   assert.deepEqual(await send("unread"), { [id]: 3 });
   await send(`${path}/read`, "POST", { id: done.messages[2].id });
   assert.deepEqual(await send("unread"), { [id]: 2 });
@@ -533,6 +580,48 @@ test("Ollama queue, unread cursor, duplicate sends, interrupted replies and expl
   );
   assert.deepEqual(final.messages.slice(0, 5), done.messages);
   await send(`${path}/retry`, "POST", { id: bad.turnId }, 409);
+  for (let i = 0; i < 17; i++) {
+    await send(path, "POST", { key: randomUUID(), text: `filler ${i}` });
+    await until(undefined);
+  }
+  await send(path, "POST", { key: randomUUID(), text: "Do you remember tea?" });
+  const long = await until(undefined);
+  assert.ok(long.messages.length > 32);
+  assert.match(requests.at(-1)?.messages[0].content ?? "", /likes tea/);
+  assert.match(requests.at(-1)?.messages[0].content ?? "", /discussed tea/);
+  assert.ok((requests.at(-1)?.messages.length ?? 0) <= 34);
+  let currentMemory = await send(memoryPath);
+  for (
+    let i = 0;
+    currentMemory.cursor !== long.messages.at(-1)?.turnId && i < 100;
+    i++
+  ) {
+    await delay(15);
+    currentMemory = await send(memoryPath);
+  }
+  const corrected = await send(memoryPath, "POST", {
+    action: "correct",
+    key: "favorite drink",
+    text: "The owner likes coffee",
+    revision: currentMemory.revision,
+  });
+  assert.equal(corrected.memories[0].text, "The owner likes coffee");
+  const removed = await send(memoryPath, "POST", {
+    action: "remove",
+    key: "favorite drink",
+    revision: corrected.revision,
+  });
+  assert.equal(removed.memories[0].removed, true);
+  const other = await send("buddies", "POST", input);
+  assert.deepEqual((await send(`chats/${other.id}/memory`)).memories, []);
+  memoryFailure = true;
+  await send(path, "POST", { key: randomUUID(), text: "memory failure test" });
+  const afterFailure = await until(undefined);
+  assert.equal(afterFailure.messages.at(-1)?.text, "ok");
+  assert.deepEqual(
+    afterFailure.messages.slice(0, long.messages.length),
+    long.messages,
+  );
   await send(`buddies/${id}`, "DELETE");
   await send(path, "GET", undefined, 404);
   assert.deepEqual(await send("unread"), {});

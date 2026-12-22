@@ -75,7 +75,7 @@ The timer begins after the message text has been generated. Model inference time
 
 A multi-message reply is delivered in order. Each bubble has its own typing interval, with brief natural pauses between bubbles. The application can use deterministic or bounded variations for pauses without changing the mathematical typing duration. The owner's WPM setting is respected, including deliberately slow characters. Validation and generation length limits should prevent accidental unmanageable replies.
 
-Milestone 4 records WPM on submission. The owner may send 4,000 characters per message. Ollama can return up to six messages of 2,000 characters each. There is a 700 ms pause between consecutive replies. Each prompt includes up to 32 prior messages within 12,000 characters. Later queued submissions are excluded. Durable memory extraction is deferred to Milestone 5.
+Milestone 4 records WPM on submission. The owner may send 4,000 characters per message. Ollama can return up to six messages of 2,000 characters each. There is a 700 ms pause between consecutive replies. Each prompt includes up to 32 prior messages within 12,000 characters. Later queued submissions are excluded. Milestone 5 adds persistent memory extraction after delivery.
 
 ## Persistent memory
 
@@ -99,6 +99,8 @@ Retaining a transcript alone cannot guarantee continuity in long conversations. 
 6. Keep the original delivered messages available. If extraction or summarization fails, preserve the transcript and retry the failed memory work through an appropriate later operation.
 
 Memory should favor significant and well-supported details over speculative conclusions. A character saying that they attended a fictional event may be part of that character's self-described history, while a claim about the owner needs evidence in the corresponding conversation or owner profile. Memory content must never replace an explicit owner correction with a conflicting inference. Important records should be reviewable and removable by the owner through the planned memory management experience.
+
+The implementation stores a per-buddy extraction cursor, relationship, durable records and per-turn summaries. Each extraction accepts at most eight records with stable keys and source IDs from that completed turn. A correction with the same key revises the record and retains its source references. Owner-edited keys are protected from automated updates, and removed keys are retained as tombstones. The memory panel also allows clearing the older summary independently. The chronological summary contains up to 4,000 characters of completed-turn summaries outside recent history. Retrieval uses weighted term overlap, importance and recency, with up to 12 memories totaling 3,500 characters. Failed extraction leaves the cursor and transcript intact.
 
 ### Isolation and character awareness
 

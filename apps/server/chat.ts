@@ -1,3 +1,4 @@
+import { memoryRoutes, updateMemory } from "./memory.ts";
 import { Readable } from "node:stream";
 import { setTimeout as wait } from "node:timers/promises";
 import { and, asc, count, eq, lte, ne } from "drizzle-orm";
@@ -37,6 +38,7 @@ export function chatRoutes(
   authorized: (req: FastifyRequest) => boolean,
 ) {
   ollamaRoutes(app, db, authorized);
+  memoryRoutes(app, db);
   const streams = new Map<Readable, FastifyRequest>();
   function publish(event: ChatEvent) {
     const data = `data: ${JSON.stringify(event)}\n\n`;
@@ -91,7 +93,16 @@ export function chatRoutes(
   }
   async function processQueue(buddyId: string, signal: AbortSignal) {
     while (!signal.aborted) {
+      let extracted = false;
+      try {
+        extracted = await updateMemory(db, buddyId, signal);
+      } catch {
+        if (!signal.aborted)
+          app.log.warn("Memory update failed; will retry on a later turn");
+      }
+      if (signal.aborted) return;
       const turn = next(buddyId);
+      if (!turn && extracted) continue;
       if (!turn || turn.state === "failed") return;
       const { id: turnId, wpm } = turn;
       const ids = { buddyId, turnId };
@@ -176,7 +187,7 @@ export function chatRoutes(
     for (const { buddyId } of db
       .selectDistinct({ buddyId: turns.buddyId })
       .from(turns)
-      .where(ne(turns.state, "done"))
+
       .all())
       start(buddyId);
   });

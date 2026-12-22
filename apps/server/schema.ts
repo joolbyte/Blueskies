@@ -1,3 +1,4 @@
+import type { MemoryState } from "../../packages/shared/memory.ts";
 import type { states } from "../../packages/shared/chat.ts";
 import type { Character } from "../../packages/shared/buddies.ts";
 import type { Profile } from "../../packages/shared/api.ts";
@@ -108,4 +109,24 @@ export const messages = sqliteTable(
     index("history").on(t.buddyId, t.id),
     index("turn_messages").on(t.turnId),
   ],
+);
+
+export const memory = sqliteTable("character_memory", {
+  buddyId: text("buddy_id")
+    .primaryKey()
+    .references(() => buddies.id, { onDelete: "cascade" }),
+  state: text({ mode: "json" }).$type<MemoryState>().notNull(),
+});
+export const episodes = sqliteTable(
+  "memory_episode",
+  {
+    turnId: integer("turn_id")
+      .primaryKey()
+      .references(() => turns.id, { onDelete: "cascade" }),
+    buddyId: text("buddy_id")
+      .notNull()
+      .references(() => buddies.id, { onDelete: "cascade" }),
+    summary: text().notNull(),
+  },
+  (t) => [index("memory_episode_history").on(t.buddyId, t.turnId)],
 );

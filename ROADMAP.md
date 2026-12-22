@@ -2,7 +2,7 @@
 
 The first installable release should deliver a complete, believable one-to-one instant messaging experience. Milestones describe deliverables and completion criteria rather than calendar deadlines. They are listed in dependency order; individual tasks may overlap when their prerequisites are ready.
 
-**Current stage:** Milestone 4 is implemented and verified locally. Milestone 5 is next.
+**Current stage:** Milestone 5 is implemented and verified with deterministic inference tests and an initial live model fidelity evaluation. Milestone 6 is next.
 
 ## Milestone 0 — Project foundation
 
@@ -80,15 +80,15 @@ Completion criteria: the owner can send a message and receive one or more correc
 
 Give characters continuity throughout long-running conversations while keeping the memory system understandable and maintainable.
 
-- [ ] Add bounded recent history and a rolling chronological summary of older conversation.
-- [ ] Represent important durable facts, preferences, shared events and inside jokes as stored memories with provenance.
-- [ ] Store a per-character account of the relationship and its meaningful changes.
-- [ ] Extract memory updates from completed conversation turns using Ollama and validate them before persistence.
-- [ ] Implement context retrieval using relevance, recency, importance and the current conversation, with a deterministic fallback for simpler models.
-- [ ] Include known contacts only where their relationship to the speaking character has been explicitly established.
-- [ ] Handle corrections, outdated memories, duplicates and owner-controlled removal.
-- [ ] Prevent context from growing without bounds and keep raw conversation history available for review.
-- [ ] Evaluate diverse writing styles, appropriate short and multi-message responses, conversational continuity and awareness of the real local time and date.
+- [x] Add bounded recent history and a rolling chronological summary of older conversation.
+- [x] Represent important durable facts, preferences, shared events and inside jokes as stored memories with provenance.
+- [x] Store a per-character account of the relationship and its meaningful changes.
+- [x] Extract memory updates from completed conversation turns using Ollama and validate them before persistence.
+- [x] Implement context retrieval using relevance, recency, importance and the current conversation, with a deterministic fallback for simpler models.
+- [x] Include known contacts only where their relationship to the speaking character has been explicitly established.
+- [x] Handle corrections, outdated memories, duplicates and owner-controlled removal.
+- [x] Prevent context from growing without bounds and keep raw conversation history available for review.
+- [x] Evaluate diverse writing styles, appropriate short and multi-message responses, conversational continuity and awareness of the real local time and date.
 
 Completion criteria: after an installation restart and a long conversation that exceeds the recent-message window, a buddy can recall meaningful earlier information when relevant. Separate buddies retain independent memories, and a memory extraction failure never removes the user's conversation history.
 
