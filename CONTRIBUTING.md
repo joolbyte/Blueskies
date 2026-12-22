@@ -1,0 +1,38 @@
+# Contributing to Blueskies
+
+Blueskies is an open-source project dedicated to the feel of classic instant messaging and the depth of believable AI character conversations. Contributions to the application, documentation, accessibility, deployment, original visual assets and character behavior are welcome.
+
+## Project stage
+
+The repository begins with planning documents. Read the [product specification](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](ROADMAP.md), which define the intended first release. Development and installation commands will be added to the README when the corresponding tooling exists.
+
+Milestones and roadmap checkboxes distinguish available functionality from proposed features.
+
+## Getting involved
+
+1. Look through the roadmap and existing GitHub issues for work that is already planned.
+2. For bugs, describe the expected and actual behavior, reproduction steps and relevant environment details. For character-behavior problems, include the selected model and a synthetic or anonymized conversation example when useful.
+3. Discuss large features or architecture changes before investing significant effort, especially when they introduce character autonomy, multiple accounts or new inference backends.
+4. Fork the repository, make a focused branch and open a pull request describing the user-facing changes and verification performed.
+
+## Development principles
+
+- Prioritize the quality of direct chat, memory and typing behavior.
+- Follow the existing architecture and conventions. Use readable TypeScript, explicit boundaries and clear API validation.
+- Preserve existing user data and verify compatibility with database migrations and versioned character files.
+- Keep Docker and native installation paths supported.
+- Avoid introducing services or complexity that the v1 feature set does not require.
+- Use original or appropriately licensed visual assets. Include asset attribution and license information where required.
+- Treat accessibility, readable feedback and keyboard interaction as part of the application experience.
+
+See [AGENTS.md](AGENTS.md) for repository-wide implementation invariants and verification guidance, which also apply to human contributors.
+
+## Testing
+
+Follow the package scripts and CI checks as they are introduced. Test any changed workflow through its normal entry point and report the commands performed in the pull request. Pure logic and request/response contracts should be testable without a running large language model. Conversation realism benefits from manual checks using actual Ollama models and several contrasting personalities.
+
+Use fictional test profiles and conversation fixtures. Public issues, screenshots, attachments and logs should omit passwords, session tokens, private server addresses and personal chat data.
+
+## License
+
+Contributions to Blueskies are made under the repository's [MIT License](LICENSE), unless a clearly identified third-party component is distributed under its own compatible license.
