@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"],
+    "lib": ["ES2023"]
+  },
+  "include": ["apps/server", "packages/shared"],
+  "exclude": ["**/*.test.ts"]
+}

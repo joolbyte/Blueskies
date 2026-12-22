@@ -4,7 +4,7 @@ Blueskies is an open-source project dedicated to the feel of classic instant mes
 
 ## Project stage
 
-The repository begins with planning documents. Read the [product specification](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](ROADMAP.md), which define the intended first release. Development and installation commands will be added to the README when the corresponding tooling exists.
+Read the [product specification](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](ROADMAP.md), which define the intended first release. Follow the [native setup](README.md#getting-started) with Node.js 24.
 
 Milestones and roadmap checkboxes distinguish available functionality from proposed features.
 
@@ -29,7 +29,7 @@ See [AGENTS.md](AGENTS.md) for repository-wide implementation invariants and ver
 
 ## Testing
 
-Follow the package scripts and CI checks as they are introduced. Test any changed workflow through its normal entry point and report the commands performed in the pull request. Pure logic and request/response contracts should be testable without a running large language model. Conversation realism benefits from manual checks using actual Ollama models and several contrasting personalities.
+Use `npm run format` to format source and `npm run check` to run the checks used by CI. Run `npm test` for the server tests alone. After editing `apps/server/schema.ts`, run `npm run db:generate`, review the SQL and commit the migration with its metadata. Test both fresh and existing databases. Leave applied migrations unchanged. Test any changed workflow through its normal entry point and report the commands performed in the pull request. Pure logic and request/response contracts should be testable without a running large language model. Conversation realism benefits from manual checks using actual Ollama models and several contrasting personalities.
 
 Use fictional test profiles and conversation fixtures. Public issues, screenshots, attachments and logs should omit passwords, session tokens, private server addresses and personal chat data.
 

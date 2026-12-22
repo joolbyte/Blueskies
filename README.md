@@ -6,7 +6,7 @@ Think of the charm of MSN Messenger 6 and 7, with influences from Windows Live M
 
 ## Project status
 
-**Pre-alpha — planning and foundation.** This repository currently contains the product specification and development plan. The application, Docker images and native installation commands are under development.
+**Pre-alpha.** Milestone 1 provides a working connection screen and persistent local database. Accounts, buddies, messaging, Ollama and Docker packaging are still planned. Keep this unauthenticated build local.
 
 ## What we are building
 
@@ -28,17 +28,38 @@ Every buddy is an AI character. The human user initiates conversations, and budd
 - **Self-hosting first.** The host controls the application, stored data and Ollama model. Docker and native installations are first-class targets.
 - **Manageable scope.** The initial release centers on the direct conversation experience. Autonomous activity, simulated schedules and group conversations are possible future features.
 
-## Planned technology
+## Technology
 
-Blueskies is planned as a TypeScript application using React, Vite, Fastify, SQLite, Drizzle ORM, server-sent events and Ollama. The production frontend and API will be served by one application process, with persistent data stored on the host.
+Blueskies uses TypeScript, React, Vite, Fastify, SQLite and Drizzle ORM. One Node.js process serves the built frontend and API. Server-sent events and Ollama are planned for conversations.
 
 See the [architecture](docs/ARCHITECTURE.md) for component responsibilities and the planned persistence and deployment model.
 
 ## Getting started
 
-Once the first installable release is available, users will be able to run Blueskies with Docker Compose or directly with Node.js. An Ollama instance and at least one installed chat-capable model will be required.
+Install Node.js 24.x with npm and run these commands from the repository root. This preview requires no Ollama instance.
 
-Installation instructions, example configuration and upgrade guidance will be published as those features are implemented. Follow the [roadmap](ROADMAP.md) for the current status of each milestone.
+~~~sh
+npm ci
+npm run migrate
+npm run build
+npm start
+~~~
+
+Open [Blueskies](http://127.0.0.1:3000/) and look for **Connected**. **Check again** repeats the live database check. [GET /api/health](http://127.0.0.1:3000/api/health) returns HTTP 200 and `{"status":"ok","database":"ready"}` when ready. Stop with Ctrl+C. Restart with `npm start` using the same data directory.
+
+For development, stop the production server and run `npm run dev` after installing dependencies. Visit [Vite](http://127.0.0.1:5173/). Vite proxies /api to Fastify and refreshes the UI on edits. Node watches server code. Run `npm run check` for formatting, lint, type checks, tests and a production build.
+
+### Configuration and storage
+
+Set environment variables in the shell before migration and startup. Defaults work without a configuration file.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| BLUESKIES_HOST | 127.0.0.1 | Fastify listen address |
+| BLUESKIES_PORT | 3000 | API and production HTTP port, 1–65535. Reserve 5173 for Vite during development. |
+| BLUESKIES_DATA_DIR | ./data | Writable private directory, absolute or relative to the project root |
+
+Both startup modes create the directory and apply pending migrations to `blueskies.sqlite`. The explicit migration command is safe to repeat. Keep the migrations folder alongside the build. Before updating, stop the server and copy the entire data directory to a safe location. Keep custom storage outside web, build and version-controlled files. If startup fails, check the port, directory permissions and build output. Avoid deleting the database to fix a migration failure.
 
 ## Documentation
 

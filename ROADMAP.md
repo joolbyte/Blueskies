@@ -2,7 +2,7 @@
 
 The first installable release should deliver a complete, believable one-to-one instant messaging experience. Milestones describe deliverables and completion criteria rather than calendar deadlines. They are listed in dependency order; individual tasks may overlap when their prerequisites are ready.
 
-**Current stage:** application foundation (Milestone 1). The planning documents and repository foundation are complete.
+**Current stage:** Milestone 1 is implemented and verified locally. Milestone 2 is next.
 
 ## Milestone 0 — Project foundation
 
@@ -19,13 +19,13 @@ Completion criteria: the repository is publicly accessible, the documentation is
 
 Create a working application skeleton that runs locally and has the foundations for future features.
 
-- [ ] Scaffold the TypeScript, React/Vite and Fastify application.
-- [ ] Serve the production frontend from the backend and configure the development workflow.
-- [ ] Establish shared API contracts and runtime input validation.
-- [ ] Introduce SQLite, Drizzle ORM, migrations and the persistent data directory.
-- [ ] Establish structured logs, health checks and readable error responses.
-- [ ] Add formatting, linting, TypeScript checking, automated tests and CI for the actual application commands.
-- [ ] Define configuration for the listen address, port and data directory.
+- [x] Scaffold the TypeScript, React/Vite and Fastify application.
+- [x] Serve the production frontend from the backend and configure the development workflow.
+- [x] Establish shared API contracts and runtime input validation.
+- [x] Introduce SQLite, Drizzle ORM, migrations and the persistent data directory.
+- [x] Establish structured logs, health checks and readable error responses.
+- [x] Add formatting, linting, TypeScript checking, automated tests and CI for the actual application commands.
+- [x] Define configuration for the listen address, port and data directory.
 
 Completion criteria: a fresh checkout can install dependencies, run migrations, start the application and build it for production using documented commands. The health endpoint and database survive a restart, and CI verifies the build.
 

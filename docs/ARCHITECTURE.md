@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the planned v1 architecture. It will evolve as implementation is validated. Version numbers, exact API paths, database migrations and startup commands will be documented when those parts exist.
+This document covers the implemented foundation and planned v1 features. See [Getting started](../README.md#getting-started) for configuration and commands.
 
 ## Technology choices
 
@@ -36,9 +36,9 @@ The browser displays conversation state and sends authenticated requests. The ap
 
 The server's deployment can use the host's Ollama instance, a separate container or an Ollama server on another reachable machine. The Ollama base URL is an owner-controlled installation setting. A remote instance over Tailscale or the LAN is supported through ordinary network connectivity from the application process.
 
-## Planned repository structure
+## Repository structure
 
-The initial scaffold is expected to use a small workspace with clearly delineated client, server and shared code.
+A single npm package contains the client, server and shared contracts.
 
 ```text
 blueskies/
@@ -47,6 +47,7 @@ blueskies/
     server/           Fastify application and domain services
   packages/
     shared/           Shared request, response and event contracts
+  migrations/         Drizzle SQL migrations and metadata
   docs/               Product and technical documentation
   AGENTS.md
   README.md
@@ -57,7 +58,9 @@ Server code should be organized around authentication, profiles, contacts, conve
 
 ## Data model
 
-The exact table schema will be introduced through migrations. The following records identify the main storage responsibilities.
+The first migration creates one installation row with a UTC creation time. The server uses better-sqlite3 and Drizzle to apply migrations before listening and closes the connection on shutdown. GET /api/health reads the row each time, returns 503 on database failure and rejects query parameters with 400. Shared Zod schemas validate the health request and responses, including errors shaped as `{ error: { code, message } }`. Fastify logs request IDs, route templates, response status and elapsed time without bodies or query strings.
+
+The following records are planned for later milestones.
 
 | Record | Representative fields |
 | --- | --- |
